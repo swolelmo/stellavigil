@@ -1,0 +1,1 @@
+Stop moving faster if no input (friction or scripting?)
