@@ -15,8 +15,8 @@ MonoBehaviour:
   m_GroupName: Default Local Group
   m_GUID: bdb8d80177896814ba42f7fc0206acc3
   m_SerializeEntries:
-  - m_GUID: 4edbec7d16a15cf449ca32509d13d6fa
-    m_Address: GrassBlock.mat
+  - m_GUID: 594e2c959d7373d4b80a1d45ac071cd0
+    m_Address: Atlas.mat
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

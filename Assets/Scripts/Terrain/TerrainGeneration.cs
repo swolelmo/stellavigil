@@ -1,26 +1,26 @@
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
+[NoAutoStaticsCleanup]
 public class TerrainGeneration : MonoBehaviour
 {
-    private const float F = 0.3660254038f;
     private static Materials MaterialLoader = new Materials();
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        var grass = MaterialLoader.GetMaterial("GrassBlock");
-
-        var simplex = new SimplexNoise(Random.Range(0, 100));
-        int size = 32;
-        for (int i = 0; i < size; i++) {
-            for (int j = 0; j < size; j++) {
-                GameObject myCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                float noise = (float) simplex.EvaluateFbm((float)i / size, (float)j / size, 8, 2.0, 0.7);
-                int y = Mathf.RoundToInt(noise * 10);
-                myCube.transform.position = new Vector3(i, y, j);
-                var renderer = myCube.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = grass;
+        var simplex = new SimplexNoise(1);
+        int[,] heightMap = new int[Chunk.ChunkSize, Chunk.ChunkSize];
+        for (int x = 0; x < Chunk.ChunkSize; x++) {
+            for (int z = 0; z < Chunk.ChunkSize; z++) {
+                float noise = (float) simplex.EvaluateFbm((float)x / Chunk.ChunkSize, (float)z / Chunk.ChunkSize, 8, 2.0, 0.7);
+                int y = Mathf.RoundToInt((noise + 1) * 4);
+                heightMap[x,z] = y;
             }
         }
+
+        var chunkObj = new GameObject("Chunk");
+        var chunk = chunkObj.AddComponent<Chunk>();
+        chunk.InitFromHeightMap(heightMap);
     }
 
     // Update is called once per frame

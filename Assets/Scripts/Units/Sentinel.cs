@@ -1,25 +1,28 @@
 using UnityEngine;
 
+[RequireComponent(typeof(CharacterController))]
 public class Sentinel : MonoBehaviour, IUnit
 {
     private Vector2 direction;
     private bool jump;
+    private bool grounded;
     private Vector2 look;
-    private Rigidbody rb;
-    public float JumpPower;
+    private CharacterController controller;
+    private Vector3 velocity;
+    public float JumpHeight;
     public float MoveSpeed;
+    public float Gravity;
     public float AirAccel;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        gameObject.transform.position = new Vector3(16, 10, 16);
-        this.rb = gameObject.AddComponent<Rigidbody>();
-        this.rb.constraints = RigidbodyConstraints.FreezeRotation;
+        transform.position = new Vector3(1, 10, 1);
+        controller = GetComponent<CharacterController>();
+        velocity = new Vector3(0, -2f, 0);
+        grounded = false;
 
         var col = GetComponent<Collider>();
-        col.material.dynamicFriction = 0f;
-        col.material.staticFriction = 0f;
     }
 
     public void Move(Vector2 direction)
@@ -43,45 +46,38 @@ public class Sentinel : MonoBehaviour, IUnit
         transform.Rotate(Vector3.up * this.look.x);
 
         this.look = Vector2.zero;
-    }
 
-    void FixedUpdate()
-    {
-        bool grounded = IsGrounded();
-        if (grounded) {
-            if (this.jump) {
-                this.rb.AddForce(Vector3.up * this.JumpPower, ForceMode.Impulse);
-                this.jump = false;
-            }
-            
-            Vector2 tVel = this.direction * this.MoveSpeed;
-
-            float cxVel = Vector3.Dot(rb.linearVelocity, transform.right);
-            float czVel = Vector3.Dot(rb.linearVelocity, transform.forward);
-
-            float xVel = Mathf.MoveTowards(cxVel, tVel.x, 10 * Time.deltaTime);
-            float zVel = Mathf.MoveTowards(czVel, tVel.y, 10 * Time.deltaTime);
-
-            Vector3 xVec = transform.right * xVel;
-            Vector3 zVec = transform.forward * zVel;
-            Vector3 newVel = xVec + zVec;
-            newVel.y = this.rb.linearVelocity.y;
-
-            rb.linearVelocity = newVel;
-        } else {
-            Vector3 xVec = this.direction.x * transform.right * this.AirAccel * Time.deltaTime;
-            Vector3 zVec = this.direction.y * transform.forward * this.AirAccel * Time.deltaTime;
-
-            this.rb.linearVelocity += xVec + zVec;
+        grounded = controller.isGrounded;
+        if (grounded)
+        {
+            // Slight downward velocity to keep grounded stable
+            if (velocity.y < -2f)
+                velocity.y = -2f;
         }
-    }
 
-    bool IsGrounded()
-    {
-        return Physics.CheckBox(transform.position - (new Vector3(0f, 0.88f, 0f)),
-                new Vector3(.2f, .001f, .2f),
-                this.transform.rotation,
-                LayerMask.GetMask("Default"),
-                QueryTriggerInteraction.Ignore);
+        // Jump using WasPressedThisFrame()
+        if (grounded && jump)
+        {
+            velocity.y = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+        }
+
+        jump = false;
+
+        // Apply gravity
+        velocity.y += Gravity * Time.deltaTime;
+
+        // Move
+        Vector3 forwardMove = direction.y * MoveSpeed * transform.forward;
+        Vector3 strafeMove = direction.x * MoveSpeed * transform.right;
+        Vector3 finalMove = forwardMove + strafeMove;
+        if (grounded) {
+            velocity.x = finalMove.x;
+            velocity.z = finalMove.z;
+        } else {
+            velocity += transform.right * direction.x * 2f * MoveSpeed * Time.deltaTime;
+            velocity += transform.forward * direction.y * 2f * MoveSpeed * Time.deltaTime;
+        }
+
+        controller.Move(velocity * Time.deltaTime);
     }
 }
